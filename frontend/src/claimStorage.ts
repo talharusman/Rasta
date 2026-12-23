@@ -61,3 +61,11 @@ export function clearClaimDraft(scope: string): void {
     localStorage.removeItem(retryKey(scope));
   } catch {}
 }
+
+export function clearAllClaimDrafts(): void {
+  try {
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith(draftKey("")) || key.startsWith(retryKey("")))
+      .forEach((key) => localStorage.removeItem(key));
+  } catch {}
+}

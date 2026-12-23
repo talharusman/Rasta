@@ -3,6 +3,7 @@ import {
   type AuthResult, type AuthUser, type Role, ApiError, DEMO_MODE_ALLOWED, DEMO_PASSWORD, SESSION_EXPIRED_EVENT,
   demoAccounts, getCurrentUser, login as loginRequest,
 } from "./api";
+import { clearAllClaimDrafts } from "./claimStorage";
 
 type Session = AuthResult;
 
@@ -74,13 +75,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setSession(null);
         localStorage.removeItem(SESSION_KEY);
         // Shared phones: don't leave anyone's unsent claim draft behind.
-        try {
-          Object.keys(localStorage)
-            .filter((key) => key.startsWith("rasta.claimDraft."))
-            .forEach((key) => localStorage.removeItem(key));
-        } catch {
-          // ignore storage errors
-        }
+        clearAllClaimDrafts();
       },
       async switchRole(targetRole: Role) {
         const account = demoAccounts.find((a) => a.role === targetRole);

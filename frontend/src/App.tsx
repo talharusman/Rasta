@@ -848,7 +848,7 @@ function CitizenHome() {
       c.person.toLowerCase().includes(user?.name.toLowerCase() || "") ||
       c.cnic === user?.cnic
   );
-  const latestCase = myCases[0] || cases[0];
+  const latestCase = myCases[0];
 
   const checkScamMessage = async (msg: string) => {
     if (!msg.trim() || analyzingScam) return;
@@ -1374,8 +1374,14 @@ function HelperHome() {
 // 3. DEPARTMENT OFFICER ROLE VIEW
 // ==========================================
 function Overview() {
-  const { cases } = useData();
+  const { cases, settings, updateSetting } = useData();
   const [live, setLive] = useState(true);
+  const today = new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date()).toUpperCase();
 
   const reviewNeededCases = cases.filter((c) => c.status === "Needs review");
   const verifiedCount = cases.filter((c) => c.status === "Verified").length;
@@ -1387,10 +1393,10 @@ function Overview() {
     <>
       <Header
         title="Good morning, Officer."
-        eyebrow="FRIDAY, 21 NOVEMBER 2026"
+        eyebrow={today}
       />
 
-      <section className="notice">
+      {settings.prototypeDisclaimer && <section className="notice">
         <div className="notice__icon">
           <Icon name="alert" size={18} />
         </div>
@@ -1403,10 +1409,14 @@ function Overview() {
             services for the Coder's Cup 2026 demonstration.
           </p>
         </div>
-        <button aria-label="Dismiss prototype notice">
+        <button
+          type="button"
+          aria-label="Dismiss prototype notice"
+          onClick={() => updateSetting("prototypeDisclaimer", false)}
+        >
           <Icon name="close" size={17} />
         </button>
-      </section>
+      </section>}
 
       <section className="hero-grid">
         <motion.div
@@ -2015,12 +2025,13 @@ function Cases({ detail = false }: { detail?: boolean }) {
         filter === "All cases" ||
         (filter === "Needs review" && c.status === "Needs review") ||
         (filter === "Awaiting citizen" && c.status === "More information") ||
-        (filter === "Resolved" && ["Verified", "Approved"].includes(c.status));
+        (filter === "Resolved" && ["Verified", "Approved", "Rejected", "Closed"].includes(c.status));
       return matchesQuery && matchesFilter;
     })
     .sort((a, b) => {
-      if (sortOrder === "newest") return b.id.localeCompare(a.id);
-      return a.id.localeCompare(b.id);
+      const submittedAtDifference =
+        new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime();
+      return sortOrder === "newest" ? -submittedAtDifference : submittedAtDifference;
     });
 
   return (
@@ -2365,7 +2376,7 @@ function CaseDetail() {
           : `Notice: ${res.note}`
       );
     } catch {
-      setNadraResult("Local check: CNIC matches synthetic records.");
+      setNadraResult("Identity service is unavailable. No verification result was returned.");
     } finally {
       setRunningNadra(false);
     }
@@ -3296,6 +3307,8 @@ function ClaimFormDraft({ scope }: { scope: string }) {
                       value={income}
                       onChange={(e) => setIncome(e.target.value)}
                       placeholder="e.g. 30000"
+                      min={0}
+                      step={1}
                       required
                     />
                   </label>
@@ -3309,6 +3322,8 @@ function ClaimFormDraft({ scope }: { scope: string }) {
                       value={members}
                       onChange={(e) => setMembers(e.target.value)}
                       placeholder="e.g. 5"
+                      min={1}
+                      step={1}
                       required
                     />
                   </label>
@@ -3678,7 +3693,7 @@ function ReviewQueue() {
 // ==========================================
 // DECISION CENTER
 // ==========================================
-const CLEARED_ROUTES = ["cleared", "AUTO_APPROVE"];
+const CLEARED_ROUTES = ["cleared", "AUTO_APPROVE", "AUTO_CLEAR"];
 const HUMAN_ROUTES = ["human_review", "HUMAN"];
 const PROOF_ROUTES = ["needs_proof", "ASK_MORE"];
 
