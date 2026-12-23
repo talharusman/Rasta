@@ -75,6 +75,7 @@ export function DocumentScanner({
         <input type="file" accept="image/jpeg,image/png" capture="environment" disabled={busy}
           onChange={(event) => {
             const next = event.target.files?.[0];
+            setConsent(false);
             setResult(undefined);
             setValues({ name: initialValues?.name ?? "", cnic: initialValues?.cnic ?? "", dob: initialValues?.dob ?? "" });
             if (next && (next.size > 5 * 1024 * 1024 || !["image/jpeg", "image/png"].includes(next.type))) {
